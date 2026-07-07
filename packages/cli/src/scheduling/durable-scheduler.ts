@@ -7,11 +7,16 @@ import type { RunInTransaction, Scheduler, TaskHandler } from '@n8n/scheduler';
 import { createScheduler } from '@n8n/scheduler';
 import { InstanceSettings } from 'n8n-core';
 
+import { ScheduleTriggerTaskHandler } from './schedule-trigger-node/schedule-trigger-task-handler';
+
 /**
  * The database-backed {@link Scheduler} and its process lifecycle.
  *
  * The loops run on every main: claiming makes concurrent instances safe,
  * and sharing the work across mains is the point of the durable scheduler.
+ *
+ * Every task handler this instance can run is injected here and registered
+ * during construction, so an active scheduler never starts without them.
  */
 @Service()
 export class DurableScheduler implements Scheduler {
@@ -24,6 +29,7 @@ export class DurableScheduler implements Scheduler {
 		tasks: ScheduledTaskRepository,
 		instanceSettings: InstanceSettings,
 		globalConfig: GlobalConfig,
+		scheduleTriggerTaskHandler: ScheduleTriggerTaskHandler,
 	) {
 		const config = globalConfig.scheduler;
 		const enabled = config.enabled && instanceSettings.instanceType === 'main';
@@ -59,6 +65,7 @@ export class DurableScheduler implements Scheduler {
 					onEvent: ({ level, message, context }) => logger[level](message, context),
 				})
 			: undefined;
+		this.registerTaskHandler(scheduleTriggerTaskHandler.taskType, scheduleTriggerTaskHandler);
 	}
 
 	registerTaskHandler(taskType: string, handler: TaskHandler): void {

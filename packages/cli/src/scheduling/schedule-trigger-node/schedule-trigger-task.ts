@@ -35,9 +35,6 @@ export const isScheduleTriggerTaskPayload = (
 ): payload is Record<string, unknown> & ScheduleTriggerTaskPayload =>
 	isNonEmptyString(payload.workflowId) && isNonEmptyString(payload.nodeId);
 
-/**
- * The occurrence-derived execution dedup key.
- */
 export const scheduleTriggerDeduplicationKey = ({
 	jobId,
 	scheduledFor,

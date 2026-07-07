@@ -12,7 +12,6 @@ import * as WorkflowExecuteAdditionalData from '@/workflow-execute-additional-da
 import { TriggerExecutionContextFactory } from '@/workflows/triggers/trigger-execution-context.factory';
 import { WorkflowExecutionService } from '@/workflows/workflow-execution.service';
 
-import { DurableScheduler } from './durable-scheduler';
 import {
 	buildScheduleTriggerItem,
 	isScheduleTriggerTaskPayload,
@@ -29,6 +28,8 @@ import {
  */
 @Service()
 export class ScheduleTriggerTaskHandler implements TaskHandler {
+	readonly taskType = SCHEDULE_TRIGGER_TASK_TYPE;
+
 	constructor(
 		private logger: Logger,
 		private readonly globalConfig: GlobalConfig,
@@ -36,10 +37,8 @@ export class ScheduleTriggerTaskHandler implements TaskHandler {
 		private readonly eventService: EventService,
 		private readonly triggerExecutionContextFactory: TriggerExecutionContextFactory,
 		private readonly workflowExecutionService: WorkflowExecutionService,
-		durableScheduler: DurableScheduler,
 	) {
 		this.logger = this.logger.scoped('scheduler');
-		durableScheduler.registerTaskHandler(SCHEDULE_TRIGGER_TASK_TYPE, this);
 	}
 
 	async execute(task: ClaimedTask): Promise<void> {

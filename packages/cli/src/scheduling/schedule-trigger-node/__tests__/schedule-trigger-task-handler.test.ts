@@ -14,12 +14,10 @@ import * as WorkflowExecuteAdditionalData from '@/workflow-execute-additional-da
 import type { TriggerExecutionContextFactory } from '@/workflows/triggers/trigger-execution-context.factory';
 import type { WorkflowExecutionService } from '@/workflows/workflow-execution.service';
 
-import type { DurableScheduler } from '../durable-scheduler';
 import { SCHEDULE_TRIGGER_TASK_TYPE } from '../schedule-trigger-task';
 import { ScheduleTriggerTaskHandler } from '../schedule-trigger-task-handler';
 
 describe('ScheduleTriggerTaskHandler', () => {
-	const durableScheduler = mock<DurableScheduler>();
 	const executionRepository = mock<ExecutionRepository>();
 	const eventService = mock<EventService>();
 	const triggerExecutionContextFactory = mock<TriggerExecutionContextFactory>();
@@ -37,13 +35,7 @@ describe('ScheduleTriggerTaskHandler', () => {
 		eventService,
 		triggerExecutionContextFactory,
 		workflowExecutionService,
-		durableScheduler,
 	);
-
-	// Constructing the service registers it; captured here because the mock's
-	// call log is cleared before each test.
-	const [registeredTaskType, registeredHandler] =
-		durableScheduler.registerTaskHandler.mock.calls[0];
 
 	const triggerNode = mock<INode>({ id: 'node-1', name: 'Schedule Trigger', disabled: false });
 
@@ -85,10 +77,9 @@ describe('ScheduleTriggerTaskHandler', () => {
 		workflowExecutionService.runWorkflow.mockResolvedValue('exec-1');
 	});
 
-	describe('registration', () => {
-		test('registers itself for the schedule-trigger task type on construction', () => {
-			expect(registeredTaskType).toBe(SCHEDULE_TRIGGER_TASK_TYPE);
-			expect(registeredHandler).toBe(handler);
+	describe('task type', () => {
+		test('declares the schedule-trigger task type it is bound under at composition', () => {
+			expect(handler.taskType).toBe(SCHEDULE_TRIGGER_TASK_TYPE);
 		});
 	});
 

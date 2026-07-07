@@ -7,6 +7,8 @@ import type { InstanceSettings } from 'n8n-core';
 import { mock } from 'vitest-mock-extended';
 
 import { DurableScheduler } from '../durable-scheduler';
+import { SCHEDULE_TRIGGER_TASK_TYPE } from '../schedule-trigger-node/schedule-trigger-task';
+import type { ScheduleTriggerTaskHandler } from '../schedule-trigger-node/schedule-trigger-task-handler';
 
 vi.mock('@n8n/scheduler', () => ({ createScheduler: vi.fn() }));
 
@@ -15,6 +17,9 @@ describe('DurableScheduler', () => {
 		const inner = mock<Scheduler & SchedulerPasses>();
 		vi.mocked(createScheduler).mockReturnValue(inner);
 		const logger = mockLogger();
+		const scheduleTriggerTaskHandler = mock<ScheduleTriggerTaskHandler>({
+			taskType: SCHEDULE_TRIGGER_TASK_TYPE,
+		});
 		const scheduler = new DurableScheduler(
 			logger,
 			mock<DataSource>(),
@@ -25,8 +30,9 @@ describe('DurableScheduler', () => {
 				generic: { timezone: 'UTC' },
 				scheduler: { enabled, executorIntervalSeconds: 5, jitterRatio: 0.1 },
 			}),
+			scheduleTriggerTaskHandler,
 		);
-		return { scheduler, inner, logger };
+		return { scheduler, inner, logger, scheduleTriggerTaskHandler };
 	}
 
 	describe('composition', () => {
@@ -38,16 +44,20 @@ describe('DurableScheduler', () => {
 			const deps = vi.mocked(createScheduler).mock.calls.at(-1)?.[0];
 			expect(deps?.executor?.lookaheadSeconds).toBeCloseTo(5.5);
 		});
-	});
 
-	describe('registerTaskHandler', () => {
-		it('delegates to the inner scheduler when active', () => {
-			const { scheduler, inner } = makeScheduler();
-			const handler = { execute: vi.fn() };
+		it('registers the schedule-trigger handler on construction', () => {
+			const { inner, scheduleTriggerTaskHandler } = makeScheduler();
 
-			scheduler.registerTaskHandler('some-task', handler);
+			expect(inner.registerTaskHandler).toHaveBeenCalledWith(
+				SCHEDULE_TRIGGER_TASK_TYPE,
+				scheduleTriggerTaskHandler,
+			);
+		});
 
-			expect(inner.registerTaskHandler).toHaveBeenCalledWith('some-task', handler);
+		it('registers nothing when the scheduler is inactive', () => {
+			const { inner } = makeScheduler({ enabled: false });
+
+			expect(inner.registerTaskHandler).not.toHaveBeenCalled();
 		});
 	});
 
